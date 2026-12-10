@@ -1,0 +1,66 @@
+{
+  "observed_reference_locations": {
+    "D01": {
+      "latitude": 40.75476,
+      "longitude": -74.02927,
+      "stop_name": "Willow Ave at 15th St",
+      "municipality": "Hoboken"
+    },
+    "D02": {
+      "latitude": 40.77378,
+      "longitude": -74.03399,
+      "stop_name": "31st St at JFK Blvd",
+      "municipality": "Union City"
+    },
+    "D03": {
+      "latitude": 40.749,
+      "longitude": -74.04125,
+      "stop_name": "Congress St at Palisade Ave",
+      "municipality": "Jersey City"
+    },
+    "D04": {
+      "latitude": 40.74758,
+      "longitude": -74.02774,
+      "stop_name": "Washington St at 9th St",
+      "municipality": "Hoboken"
+    },
+    "D05": {
+      "latitude": 40.77193,
+      "longitude": -74.03036,
+      "stop_name": "31st St at Bergenline Ave",
+      "municipality": "Union City"
+    }
+  },
+  "scenario_locations": {
+    "D01": {
+      "latitude": 40.74578,
+      "longitude": -74.02844,
+      "stop_name": "Washington St at 8th St",
+      "municipality": "Hoboken"
+    },
+    "D02": {
+      "latitude": 40.76552,
+      "longitude": -74.03879,
+      "stop_name": "Summit Ave at 18th St",
+      "municipality": "Union City"
+    },
+    "D03": {
+      "latitude": 40.75238,
+      "longitude": -74.0302,
+      "stop_name": "Willow Ave at 13th St",
+      "municipality": "Hoboken"
+    },
+    "D04": {
+      "latitude": 40.73856,
+      "longitude": -74.02828,
+      "stop_name": "River St at 2nd St",
+      "municipality": "Hoboken"
+    },
+    "D05": {
+      "latitude": 40.77925,
+      "longitude": -74.02377,
+      "stop_name": "Bergenline Ave at 45th St",
+      "municipality": "Union City"
+    }
+  }
+}

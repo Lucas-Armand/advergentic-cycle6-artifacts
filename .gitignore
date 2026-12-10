@@ -1,0 +1,9 @@
+# Raw held-out BusPas telemetry is not part of this artifact bundle.
+data/original_test_july_november.csv
+data/original_calibration_through_july.csv
+
+# Local notebook and generator outputs.
+.ipynb_checkpoints/
+data/generated_new.csv
+__pycache__/
+*.py[cod]

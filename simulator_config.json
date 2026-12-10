@@ -1,0 +1,718 @@
+{
+  "model": "stateful-process-v4",
+  "nodes": [
+    {
+      "name": "up",
+      "type": "binary",
+      "mechanism": "process",
+      "op": "markov_availability",
+      "parents": [],
+      "initial": 1,
+      "parameters": {
+        "profiles": [
+          {
+            "stay_up": 0.986978,
+            "recover": 0.573529
+          },
+          {
+            "stay_up": 0.98806,
+            "recover": 0.765957
+          },
+          {
+            "stay_up": 0.993007,
+            "recover": 0.355932
+          },
+          {
+            "stay_up": 0.982307,
+            "recover": 0.422764
+          }
+        ]
+      },
+      "assumption": "Availability transitions use four calibration-device profiles sampled with replacement per scenario unit; this preserves observed modest between-unit variation without mapping calibration IDs to scenario IDs",
+      "bounds": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "shared_temperature_anomaly",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "fleet_ar1",
+      "scope": "fleet",
+      "parents": [],
+      "initial": 0.0,
+      "parameters": {
+        "mean": 0.0,
+        "rho": 0.980018,
+        "innovation_sd": 1.245733
+      },
+      "assumption": "A shared fleet anomaly; hourly rho and innovation derived by converting calibration daily fleet-mean residual AR summaries to hourly scale. Predictive covariate, not a weather observation"
+    },
+    {
+      "name": "shared_humidity_anomaly",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "fleet_ar1",
+      "scope": "fleet",
+      "parents": [],
+      "initial": 0.0,
+      "parameters": {
+        "mean": 0.0,
+        "rho": 0.984079,
+        "innovation_sd": 0.512464
+      },
+      "assumption": "A shared fleet moisture anomaly; hourly persistence/noise derived from calibration daily fleet-mean residual summaries. Predictive covariate, not a weather observation"
+    },
+    {
+      "name": "environment_reporting",
+      "type": "binary",
+      "mechanism": "process",
+      "op": "reporting_gate",
+      "parents": [],
+      "initial": 1,
+      "parameters": {
+        "coverage_mean": 0.978862,
+        "coverage_sd": 0.011166,
+        "recover": 0.458223
+      },
+      "bounds": [
+        0,
+        1
+      ],
+      "assumption": "Grouped metric completeness and missing/present transitions estimated across all calibration hourly slots, including up=0 slots; between-device variation sampled for scenario units without ID mapping"
+    },
+    {
+      "name": "compute_reporting",
+      "type": "binary",
+      "mechanism": "process",
+      "op": "reporting_gate",
+      "parents": [],
+      "initial": 1,
+      "parameters": {
+        "coverage_mean": 0.980576,
+        "coverage_sd": 0.009672,
+        "recover": 0.442336
+      },
+      "bounds": [
+        0,
+        1
+      ],
+      "assumption": "Grouped metric completeness and missing/present transitions estimated across all calibration hourly slots, including up=0 slots; between-device variation sampled for scenario units without ID mapping"
+    },
+    {
+      "name": "energy_reporting",
+      "type": "binary",
+      "mechanism": "process",
+      "op": "reporting_gate",
+      "parents": [],
+      "initial": 1,
+      "parameters": {
+        "coverage_mean": 0.950622,
+        "coverage_sd": 0.057835,
+        "recover": 0.419445
+      },
+      "bounds": [
+        0,
+        1
+      ],
+      "assumption": "Grouped metric completeness and missing/present transitions estimated across all calibration hourly slots, including up=0 slots; between-device variation sampled for scenario units without ID mapping"
+    },
+    {
+      "name": "motion_reporting",
+      "type": "binary",
+      "mechanism": "process",
+      "op": "reporting_gate",
+      "parents": [],
+      "initial": 1,
+      "parameters": {
+        "coverage_mean": 0.970456,
+        "coverage_sd": 0.01731,
+        "recover": 0.552268
+      },
+      "bounds": [
+        0,
+        1
+      ],
+      "assumption": "Grouped metric completeness and missing/present transitions estimated across all calibration hourly slots, including up=0 slots; between-device variation sampled for scenario units without ID mapping"
+    },
+    {
+      "name": "device_temperature",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "seasonal_temperature",
+      "parents": [
+        "shared_temperature_anomaly"
+      ],
+      "initial": 18,
+      "parameters": {
+        "mean": 18,
+        "seasonal_amplitude": 7,
+        "seasonal_phase": 105,
+        "daily_amplitude": 1,
+        "daily_phase": 8,
+        "rho": 0.88,
+        "innovation_sd": 1.3,
+        "site_sd": 2.5,
+        "weather_coefficient": 1.0
+      },
+      "assumption": "Seasonal/local-time process plus shared fleet anomaly; no direct light-to-air-temperature coefficient because calibration association is not validated for transfer beyond its short window",
+      "reporting_decimals": 6,
+      "reporting_node": "environment_reporting"
+    },
+    {
+      "name": "device_humidity",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "ar1_target",
+      "parents": [
+        "device_temperature",
+        "shared_humidity_anomaly"
+      ],
+      "initial": 60,
+      "parameters": {
+        "mean": 60,
+        "parent_coefficients": [
+          -0.08,
+          1.0
+        ],
+        "rho": 0.964,
+        "innovation_sd": 0.45,
+        "site_sd": 0.8
+      },
+      "assumption": "Persistent humidity target includes device temperature, shared fleet moisture anomaly and site offset; relation remains a predictive hypothesis",
+      "bounds": [
+        0,
+        100
+      ],
+      "reporting_decimals": 6,
+      "reporting_node": "environment_reporting"
+    },
+    {
+      "name": "cloud_state",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "cloud_state",
+      "parents": [],
+      "initial": 0.72,
+      "parameters": {
+        "mean": 0.72,
+        "reversion": 0.18,
+        "innovation_sd": 0.18,
+        "minimum": 0.08,
+        "maximum": 1
+      },
+      "assumption": "Device-specific cloud/shading factor is a provisional latent process",
+      "bounds": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "device_lightsensor",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "daylight",
+      "parents": [
+        "cloud_state"
+      ],
+      "initial": 0,
+      "parameters": {
+        "lux_scale": 5000,
+        "site_gain_min": 0.58,
+        "site_gain_max": 1.22,
+        "noise_sd": 2.5,
+        "dark_offset_lux": 8
+      },
+      "assumption": "Solar profile uses NOAA approximate solar time/day length; lux scale, dark offset, cloud process and exposure remain illustrative, not device specifications",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 1,
+      "reporting_node": "environment_reporting"
+    },
+    {
+      "name": "activity_state",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "daily_activity",
+      "parents": [],
+      "initial": 0.25,
+      "parameters": {
+        "mean": 0.34,
+        "amplitude": 0.21,
+        "phase": 7,
+        "rho": 0.87,
+        "innovation_sd": 0.09,
+        "site_sd": 0.14
+      },
+      "assumption": "Activity persistence informed by PIR calibration; daily profile remains provisional",
+      "bounds": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "device_pir_count",
+      "type": "integer",
+      "mechanism": "process",
+      "op": "activity_count",
+      "parents": [
+        "activity_state"
+      ],
+      "initial": 0,
+      "parameters": {
+        "baseline": 250,
+        "scale": 6800,
+        "innovation_sd": 1122
+      },
+      "assumption": "Count scale estimated only as a rough calibration distribution match; interval semantics require confirmation",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 0,
+      "reporting_node": "motion_reporting"
+    },
+    {
+      "name": "device_vision_service_running",
+      "type": "binary",
+      "mechanism": "process",
+      "op": "service_state",
+      "parents": [],
+      "initial": 1,
+      "parameters": {
+        "profiles": [
+          {
+            "stay_on": 0.99625,
+            "recover": 0.03514
+          },
+          {
+            "stay_on": 0.89015,
+            "recover": 0.4172
+          },
+          {
+            "stay_on": 0.99569,
+            "recover": 0.06731
+          },
+          {
+            "stay_on": 0.99627,
+            "recover": 0.04781
+          }
+        ]
+      },
+      "assumption": "Vision-service transitions use four calibration-device transition profiles sampled with replacement per scenario unit; this preserves observed between-unit heterogeneity without mapping calibration IDs to scenario IDs; conditional on availability is not assumed",
+      "bounds": [
+        0,
+        1
+      ],
+      "reporting_decimals": 0,
+      "reporting_node": "compute_reporting"
+    },
+    {
+      "name": "device_mppt_load_power",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "activity_power",
+      "parents": [
+        "activity_state",
+        "device_vision_service_running"
+      ],
+      "initial": 12,
+      "parameters": {
+        "baseline": 8,
+        "activity_scale": 3,
+        "service_scale": 4,
+        "rho": 0.55,
+        "innovation_sd": 2.08
+      },
+      "assumption": "Load persistence informed by calibration; activity mapping provisional",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 0,
+      "reporting_node": "energy_reporting"
+    },
+    {
+      "name": "device_mppt_charge_power",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "solar_charge",
+      "parents": [
+        "device_lightsensor"
+      ],
+      "initial": 0,
+      "parameters": {
+        "observed_max_w": 139,
+        "light_charge_curve": [
+          {
+            "max_lux": 50,
+            "probability_positive": 0.002,
+            "positive_median_w": 1,
+            "positive_q90_w": 1
+          },
+          {
+            "max_lux": 100,
+            "probability_positive": 0.1439,
+            "positive_median_w": 1,
+            "positive_q90_w": 1
+          },
+          {
+            "max_lux": 200,
+            "probability_positive": 0.4393,
+            "positive_median_w": 1,
+            "positive_q90_w": 1
+          },
+          {
+            "max_lux": 300,
+            "probability_positive": 0.6667,
+            "positive_median_w": 1,
+            "positive_q90_w": 2
+          },
+          {
+            "max_lux": 500,
+            "probability_positive": 0.8843,
+            "positive_median_w": 2,
+            "positive_q90_w": 3
+          },
+          {
+            "max_lux": 750,
+            "probability_positive": 0.9401,
+            "positive_median_w": 3,
+            "positive_q90_w": 5
+          },
+          {
+            "max_lux": 1000,
+            "probability_positive": 0.9762,
+            "positive_median_w": 4,
+            "positive_q90_w": 7
+          },
+          {
+            "max_lux": 1500,
+            "probability_positive": 0.9941,
+            "positive_median_w": 6,
+            "positive_q90_w": 11
+          },
+          {
+            "max_lux": 2000,
+            "probability_positive": 0.9776,
+            "positive_median_w": 10,
+            "positive_q90_w": 22
+          },
+          {
+            "max_lux": 3000,
+            "probability_positive": 0.9547,
+            "positive_median_w": 15,
+            "positive_q90_w": 95
+          },
+          {
+            "max_lux": 5000,
+            "probability_positive": 0.9483,
+            "positive_median_w": 27,
+            "positive_q90_w": 97
+          }
+        ]
+      },
+      "assumption": "Binned positive-charge probabilities and positive-reading median/q90 estimated from calibration pairs by light level; generated positive readings sampled lognormally and capped at observed calibration maximum 139 W. Extrapolation above 5000 lux uses the last bin; not a PV device curve.",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 0,
+      "reporting_node": "energy_reporting"
+    },
+    {
+      "name": "device_mppt_battery_remaining_capacity",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "battery_soc",
+      "parents": [
+        "device_mppt_charge_power",
+        "device_mppt_load_power"
+      ],
+      "initial": 65,
+      "parameters": {
+        "minimum": 1,
+        "maximum": 100,
+        "intercept": 20.265,
+        "previous_coefficient": 0.7273,
+        "charge_coefficient": 0.2407,
+        "load_coefficient": -0.2618,
+        "innovation_sd": 6.95
+      },
+      "assumption": "Pooled calibration OLS on previous SOC, charge, and load (n=11,483), residual SD 6.95; clipped to declared SOC bounds, fitted associations do not establish energy causality",
+      "bounds": [
+        0,
+        100
+      ],
+      "reporting_decimals": 0,
+      "reporting_node": "energy_reporting"
+    },
+    {
+      "name": "device_mppt_battery_voltage",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "battery_voltage",
+      "parents": [
+        "device_mppt_battery_remaining_capacity",
+        "device_mppt_charge_power",
+        "device_mppt_load_power"
+      ],
+      "initial": 13.2,
+      "parameters": {
+        "intercept": 8.477,
+        "previous_coefficient": 0.2551,
+        "soc_coefficient": 0.02133,
+        "charge_coefficient": 0.001021,
+        "load_coefficient": -0.000416,
+        "innovation_sd": 0.146
+      },
+      "assumption": "Pooled calibration OLS on previous voltage, SOC, charge and load (n=11,482), residual SD 0.146; descriptive only, not a hardware voltage curve",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 1,
+      "reporting_node": "energy_reporting"
+    },
+    {
+      "name": "edge_compute_power_watts",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "activity_power",
+      "parents": [
+        "activity_state",
+        "device_vision_service_running"
+      ],
+      "initial": 6.5,
+      "parameters": {
+        "baseline": 4.8,
+        "activity_scale": 4.5,
+        "service_scale": 2,
+        "rho": 0.725,
+        "innovation_sd": 1.02
+      },
+      "assumption": "Persistence informed by calibration; workload relation is a hypothesis",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 6,
+      "reporting_node": "compute_reporting"
+    },
+    {
+      "name": "device_cpu_temp_celsius",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "ar1_target",
+      "parents": [
+        "edge_compute_power_watts"
+      ],
+      "initial": 32,
+      "parameters": {
+        "mean": 22,
+        "parent_coefficients": [
+          2.1
+        ],
+        "rho": 0.977,
+        "innovation_sd": 1.6
+      },
+      "assumption": "Persistence and power association informed by calibration; thermal coefficient provisional",
+      "bounds": [
+        -273.15,
+        null
+      ],
+      "reporting_decimals": 3,
+      "reporting_node": "compute_reporting"
+    },
+    {
+      "name": "device_gpu_temp_celsius",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "ar1_target",
+      "parents": [
+        "edge_compute_power_watts"
+      ],
+      "initial": 31,
+      "parameters": {
+        "mean": 21,
+        "parent_coefficients": [
+          1.9
+        ],
+        "rho": 0.976,
+        "innovation_sd": 1.68
+      },
+      "assumption": "Persistence and power association informed by calibration; thermal coefficient provisional",
+      "bounds": [
+        -273.15,
+        null
+      ],
+      "reporting_decimals": 3,
+      "reporting_node": "compute_reporting"
+    },
+    {
+      "name": "device_memory_free_gb",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "ar1_target",
+      "parents": [
+        "activity_state"
+      ],
+      "initial": 0.8,
+      "parameters": {
+        "mean": 1.5,
+        "parent_coefficients": [
+          -0.9
+        ],
+        "rho": 0.508,
+        "innovation_sd": 0.5
+      },
+      "assumption": "Persistence informed by calibration; activity relation provisional",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 6,
+      "reporting_node": "compute_reporting"
+    },
+    {
+      "name": "device_wwan_rx_gb",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "network_counter",
+      "parents": [],
+      "initial": 0.0255,
+      "parameters": {
+        "reset_probability": 0.0448,
+        "reset_median_gb": 0.000765,
+        "reset_q90_gb": 0.001471,
+        "increment_median_gb": 0.002358,
+        "increment_q90_gb": 0.003811,
+        "burst_probability": 0.00554,
+        "burst_median_gb": 0.308806,
+        "burst_q90_gb": 0.50355,
+        "initial_median_gb": 0.025488,
+        "initial_q90_gb": 0.058478
+      },
+      "assumption": "Counter-like interpretation is uncertain but supported by calibration: about 95.5% adjacent hourly readings were nondecreasing, with reset and increment distributions summarized from paired observations; new increments are generated, not replayed",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 6,
+      "reporting_node": "compute_reporting"
+    },
+    {
+      "name": "device_wwan_tx_gb",
+      "type": "continuous",
+      "mechanism": "process",
+      "op": "network_counter",
+      "parents": [],
+      "initial": 0.0246,
+      "parameters": {
+        "reset_probability": 0.0446,
+        "reset_median_gb": 0.000535,
+        "reset_q90_gb": 0.001421,
+        "increment_median_gb": 0.00209,
+        "increment_q90_gb": 0.003132,
+        "burst_probability": 0.00554,
+        "burst_median_gb": 0.166071,
+        "burst_q90_gb": 0.865504,
+        "initial_median_gb": 0.02462,
+        "initial_q90_gb": 0.063604
+      },
+      "assumption": "Counter-like interpretation is uncertain but supported by calibration: about 95.5% adjacent hourly readings were nondecreasing, with reset and increment distributions summarized from paired observations; new increments are generated, not replayed",
+      "bounds": [
+        0,
+        null
+      ],
+      "reporting_decimals": 6,
+      "reporting_node": "compute_reporting"
+    }
+  ],
+  "calibration_metadata": {
+    "availability_transition_estimates": {
+      "pooled_stay_up": 0.988,
+      "pooled_recover": 0.53,
+      "profiles": [
+        {
+          "stay_up": 0.986978,
+          "recover": 0.573529
+        },
+        {
+          "stay_up": 0.98806,
+          "recover": 0.765957
+        },
+        {
+          "stay_up": 0.993007,
+          "recover": 0.355932
+        },
+        {
+          "stay_up": 0.982307,
+          "recover": 0.422764
+        }
+      ],
+      "method": "per-device consecutive hourly up-state transitions from D01-D04; four profiles sampled with replacement, no ID mapping to scenario devices"
+    },
+    "timestamp_offset_seconds": 946,
+    "timestamp_offset_method": "modal timestamp phase observed in assigned calibration rows",
+    "reporting_precision_method": "modal decimal-place count by metric in assigned calibration values; output formatting only, internal process state remains unrounded",
+    "reporting_coverage": {
+      "method": "complete grouped metric-vector fractions across all hourly calibration slots, including up=0; device variation and missing-to-present transitions pooled across D01-D04 and sampled without ID mapping",
+      "environment_all_slots": 0.978862,
+      "compute_all_slots": 0.980576,
+      "energy_all_slots": 0.950622,
+      "motion_all_slots": 0.970456
+    },
+    "shared_weather": {
+      "daily_temp_residual_ar1": 0.61605,
+      "daily_temp_residual_marginal_sd": 4.933263,
+      "daily_temp_annual_harmonic_coefficients": [
+        21.426209,
+        -8.657328,
+        -8.839755
+      ],
+      "daily_humidity_residual_ar1": 0.680326,
+      "daily_humidity_residual_marginal_sd": 2.11323,
+      "daily_humidity_annual_harmonic_coefficients": [
+        61.562412,
+        -2.838364,
+        -0.833833
+      ],
+      "daily_points": 128,
+      "method": "within-device daily medians, then fleet median; OLS intercept plus annual sine/cosine terms with 365.25-day period; residual lag-one rho=sum(e[t-1]*e[t])/sum(e[t-1]^2), marginal SD=sqrt(mean(e^2)); hourly rho=rho_daily^(1/24); hourly innovation SD=sd_daily*sqrt((1-rho_hourly^2)/(1-rho_daily^2)) to preserve stationary variance"
+    },
+    "wwan_counter_interpretation": {
+      "rx_non_decreasing_adjacent_fraction": 0.9552,
+      "tx_non_decreasing_adjacent_fraction": 0.9554,
+      "reset_event_fraction": {
+        "rx": 0.0448,
+        "tx": 0.0446
+      },
+      "note": "Conditional counter-like hypothesis inferred from calibration increments/resets; the telemetry dictionary does not specify cumulative versus interval semantics; generated increments are fresh values."
+    },
+    "vision_service_profiles": {
+      "profiles": [
+        {
+          "stay_on": 0.99625,
+          "recover": 0.03514
+        },
+        {
+          "stay_on": 0.89015,
+          "recover": 0.4172
+        },
+        {
+          "stay_on": 0.99569,
+          "recover": 0.06731
+        },
+        {
+          "stay_on": 0.99627,
+          "recover": 0.04781
+        }
+      ],
+      "method": "per-device consecutive hourly transitions from assigned calibration; profiles sampled with replacement, no D01-D04 to U01-U05 mapping"
+    }
+  }
+}
