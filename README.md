@@ -7,7 +7,7 @@ This bundle contains the simulator builder, the synthetic telemetry emitted by c
 - `simulator.py`, `simulator_config.json`, and `test_simulator.py`: cycle-6 generator, graph configuration, and implementation checks.
 - `data/synthetic_cycle6.csv`: the generated cycle-6 dataset (238,657 readings; long format).
 - `notebooks/cycle6_comparison.ipynb`: comparison notebook with its saved analysis outputs.
-- `telemetry_dictionary.md` and `inputs/location_context.json`: field meanings and scenario coordinates supplied to the simulator.
+- `inputs/telemetry_dictionary.md` and `inputs/location_context.json`: field meanings and scenario coordinates supplied to the simulator.
 
 ## Source run
 
